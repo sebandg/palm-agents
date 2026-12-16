@@ -28,6 +28,10 @@ export interface TerminalOptions {
 // Checked against the last few non-empty lines only, so an answered prompt scrolling up clears it.
 const ATTENTION_RE = /(\(y\/n\)|\[y\/n\]|\[Y\/n\]|\[y\/N\]|yes\/no|Do you want to|Would you like to|Allow .*\?|Permission|Press Enter|press enter|password:|Passcode|Esc to cancel|\(esc\)|❯ *1\. Yes|\b[123]\. (Yes|No)\b|Y\) Yes|to confirm)/i;
 const ATTENTION_LINES = 3;
+// Typed text, then keys: how long to wait for the pane to show the text, and the polling step.
+const SEND_SETTLE_MAX_MS = 1000;
+const SEND_POLL_MS = 30;
+const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** A session whose last lines changed this recently counts as working (spinners and timers tick every second). */
 const WORKING_MS = 6_000;
 // tmux replaces control characters in format output, so the field separator must be printable.
@@ -157,7 +161,14 @@ export class TerminalManager {
     checkName(name);
     try {
       // `-l` = literal: the text is typed as-is, never parsed as key names. Logged only by length.
-      if (input.text) await this.tmux(["send-keys", "-t", `=${name}:`, "-l", "--", input.text]);
+      if (input.text) {
+        const before = input.keys?.length ? await this.paneText(name) : "";
+        await this.tmux(["send-keys", "-t", `=${name}:`, "-l", "--", input.text]);
+        // A program that is busy (Claude Code redrawing a long conversation) can read the text and
+        // the Enter as one chunk, take it for a paste and keep the Enter as part of it: the text then
+        // sits in its input unsent. So the keys go only once the pane shows the text arrived.
+        if (input.keys?.length) await this.waitForChange(name, before);
+      }
       if (input.keys?.length) await this.tmux(["send-keys", "-t", `=${name}:`, ...input.keys]);
     } catch (e) {
       throw notFound(e, name);
@@ -329,6 +340,16 @@ exec ${this.bin}${sock} attach -t '=${name}'
     const before = this.attention.get(name) ?? false;
     this.attention.set(name, attention);
     if (attention && !before) this.opts.onAttention?.(name);
+  }
+
+  private paneText(name: string): Promise<string> {
+    return this.tmux(["capture-pane", "-p", "-t", `=${name}:`]);
+  }
+  /** Waits (up to SEND_SETTLE_MAX_MS) until the pane differs from `before`, then a short gap. */
+  private async waitForChange(name: string, before: string) {
+    const end = Date.now() + SEND_SETTLE_MAX_MS;
+    while (Date.now() < end && (await this.paneText(name)) === before) await delay(SEND_POLL_MS);
+    await delay(SEND_POLL_MS);
   }
 
   private require() {

@@ -351,7 +351,15 @@ function SessionView({ name, onBack }: { name: string; onBack: () => void }) {
         </div>
         <form class="row" onSubmit={submit}>
           <input ref={input} placeholder={screen && isShell(screen.command) ? "Shell command, ⏎ runs it" : `Type to ${screen ? programLabel(screen.command) : "the session"}, ⏎ sends`} value={text} autoCapitalize="off" autoCorrect="off" autoComplete="off" enterKeyHint="send" onInput={(e) => setText((e.target as HTMLInputElement).value)} />
-          <button type="submit" disabled={busy} style="flex:0 0 auto">Send</button>
+          {/* Pressing Send must not take focus from the text box: on iOS that closes the keyboard,
+              the app resizes, the button moves away from the finger and the tap is lost.
+              So the touch sends by itself and the keyboard stays up for the next message. */}
+          <button type="submit" disabled={busy} style="flex:0 0 auto" onMouseDown={(e) => e.preventDefault()} onTouchEnd={(e) => {
+            const t = e.changedTouches[0];
+            const r = e.currentTarget.getBoundingClientRect();
+            e.preventDefault();
+            if (!busy && t && t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom) void submit(e);
+          }}>Send</button>
         </form>
       </div>
     </div>
