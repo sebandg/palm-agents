@@ -49,6 +49,13 @@ export class AuthService {
     return this.store.findSession(hashToken(token));
   }
 
+  /** The session of a raw request (the Desktop WebSocket upgrade, which does not go through Hono). */
+  sessionFromCookieHeader(header: string | undefined): SessionRow | null {
+    const token = new RegExp(`(?:^|;\\s*)${SESSION_COOKIE}=([^;]+)`).exec(header ?? "")?.[1];
+    if (!token || token.length < 16) return null;
+    return this.store.findSession(hashToken(token));
+  }
+
   logout(c: Context) {
     const s = this.sessionFrom(c);
     if (s) this.store.revokeSession(s.id);

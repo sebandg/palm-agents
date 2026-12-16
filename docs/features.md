@@ -7,6 +7,7 @@ What Palm Agents does and how each part behaves. Setup steps are in [setup.md](s
 - Agents run in ordinary tmux sessions on the Mac. They keep running when the phone disconnects, and the same session can be opened at the desk.
 - The phone's Terminal tab lists every session on the Mac's default tmux server and shows one at the phone's own width, with a text box and a row of keys for what CLIs ask for (1/2/3, y/n, arrows, Esc, Ctrl-C).
 - Whoever used a session last gets the width: the phone sets its size when you type there, and the Mac takes it back when its window is attached, focused or resized.
+- Tapping Send keeps the keyboard up, so the tap is not lost while the layout moves (before, the first tap only closed the keyboard). Send types the text, waits until the session shows it (up to 1 second), then presses Enter. Sending both at once let a busy Claude Code take them for one paste and keep the text unsent in its input.
 - At the Mac, the wheel or trackpad scrolls back through a session, up to 50,000 lines for sessions started after the change. Palm Agents turns tmux's mouse support on for this, also if your own tmux config has it off. Selecting text in Terminal then needs Fn held while dragging. While a session is scrolled up at the Mac, keys sent from the phone go to tmux's scroll mode, not to the program; scroll to the bottom or press `q` to leave it.
 - Web addresses in a session's output are tappable on the phone, including long ones a CLI wrapped over several lines. A tap opens the page in the phone's own browser.
 - Only sessions on the tmux server are visible to Palm Agents. A `claude` started straight in a desk terminal has no phone remote, no alerts and no presence signal.
@@ -56,6 +57,14 @@ One Chrome on the Mac, with its own profile, that agents drive and the phone wat
 - **Photos:** send a photo or screenshot from the phone into a session; its path is pasted into the prompt. Files are kept owner-only for 7 days.
 - **Dev-server previews:** a dev server an agent started can be opened in the phone's own browser. It is shared on your tailnet only.
 
+## Desktop (the Mac's whole screen)
+
+- The **Desktop** tab shows the Mac's screen live over VNC (noVNC in the app), for watching what an agent does with computer use, or for clicking a macOS prompt yourself. It works the same whatever runs in the sessions (Claude, Codex, no agent at all).
+- **Off by default.** Turn it on in Settings; turning it off ends open connections. The Mac needs Screen Sharing on (System Settings → General → Sharing).
+- You sign in to macOS's Screen Sharing on the phone: the Mac account name and password, or the VNC password if one is set in Screen Sharing's settings. It goes to macOS through the relay and is never logged. The app keeps the last sign-in that worked in memory (never in the phone's storage), so it reconnects on its own after the phone was in the background or you switched tabs; after the app reloads you sign in again. iOS AutoFill can fill it.
+- **View only** until you switch on **Control**. Then a tap clicks, a long press right-clicks, two fingers scroll, and **Keyboard** brings up the iPhone keyboard, with a row for Esc, Tab, Enter, Backspace and the arrows. **−** / **+** zoom in steps (Fit, 1.5×, 2×, 3×) around the middle of the view; in View only you drag to move around.
+- The service only relays the connection to `127.0.0.1:5900`. It checks the paired session, Origin and Host first, and drops the connection when the session is revoked.
+
 ## Access
 
 - The service listens on `127.0.0.1` only. The phone reaches it through Tailscale Serve and is paired once with a one-time code.
@@ -64,9 +73,10 @@ One Chrome on the Mac, with its own profile, that agents drive and the phone wat
 ## Known limits and open questions
 
 - **Sign-in to claude.ai** worked in the shared browser at the Mac on 16 Nov 2026 after Chrome was opened as an app and the profile's history was cleared. Which of the two made the difference is not proven. If the bot check returns, delete claude.ai's site data in that window first.
-- **Not yet tried:** signing in to claude.ai through a hand-over from the phone, and `claude /login` opening its link through the `BROWSER` setting.
+- **`claude /login` from the phone** worked on 15 Dec 2026: the owner ran it in a session from Palm Agents on the phone and finished the sign-in there, with no one at the Mac and no computer use.
 - **Deleting history** in the shared Chrome was blocked while the service was attached, and worked when it was not. The cause is unknown.
 - **The live view may freeze** while the Chrome window is covered or minimised.
 - **Machine-local settings.** The PALM AGENTS profile name and teal theme, the Chrome channel, and `PALM_AGENTS_NATIVE_VIEWPORT=1` (pages keep the real window size instead of 1024×768) live in the profile and `~/.palm-agents/env`, not in the repo. A fresh install has none of them.
 - **Sessions started before 16 Nov 2026's change** keep opening links in the default browser until they are restarted.
+- **Desktop:** tested against a fake VNC server and the Mac's VNC handshake (macOS offers Apple's own sign-in, type 30), not yet on the iPhone. The Command and Option keys and Cmd-shortcuts cannot be typed yet; use the Mac's menus.
 - **The DevTools port** lets any process running as you on the Mac drive the shared browser. See [security.md](security.md).

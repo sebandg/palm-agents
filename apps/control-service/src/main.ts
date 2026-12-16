@@ -27,6 +27,8 @@ const app = createApp(cfg, log);
 const server = serve({ fetch: app.hono.fetch, hostname: cfg.host, port: cfg.port }, (info) => {
   log("info", `control service listening on http://${info.address}:${info.port} (data: ${cfg.dataDir})`);
 });
+// WebSockets (the Desktop tab) bypass Hono: the app checks and relays them itself.
+(server as import("node:http").Server).on("upgrade", (req, socket, head) => app.handleUpgrade(req, socket, head));
 await app.start();
 
 let stopping = false;

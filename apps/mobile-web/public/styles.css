@@ -135,3 +135,14 @@ button.link{background:none;border:0;padding:4px 0;color:var(--accent);flex:0 0 
 .term-menu button,.term-menu a.btn{text-align:left;font-weight:500}
 .term-menu a.btn{text-decoration:none;display:block}
 .menu-flag{font-size:10px;margin-left:4px;color:var(--accent);font-family:-apple-system,system-ui,sans-serif}
+/* ---- Desktop (VNC) ---- */
+.desktop{display:flex;flex-direction:column;gap:6px;height:100%}
+.desktop-frame{position:relative;flex:1;min-height:260px;border-radius:10px;overflow:hidden;background:#0b1020}
+.desktop-scroll{position:absolute;inset:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:none}
+.desktop-scroll.pan{touch-action:pan-x pan-y}
+.desktop-scroll.pan .desktop-screen>div{pointer-events:none}
+.desktop-frame .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;background:rgba(0,0,0,.5);text-align:center;padding:12px;z-index:2}
+.desktop-signin{position:absolute;left:8px;right:8px;top:8px;z-index:3;display:flex;flex-direction:column;gap:8px}
+.desktop-keys{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}.desktop-keys::-webkit-scrollbar{display:none}
+.desktop-keys button{flex:0 0 auto;min-width:40px;padding:6px 9px;font-size:13px}
+.offscreen{position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0}

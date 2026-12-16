@@ -106,6 +106,14 @@ Agents are only visible to Palm Agents while they run on the tmux server, so sta
 - **Photos:** in a session, **⋯ → Send photo or screenshot** sends one from the phone (the ⋯ menu holds the less frequent actions, also Claude's full-detail view). It is shrunk to at most 2048 px, saved owner-only in `~/.palm-agents/uploads/` (removed after 7 days) and its path is pasted into the prompt. Claude Code turns a pasted image path into an attached image (`[Image #1]`); add your question and send.
 - **Previews:** when a program started in a session listens on a port (a dev server), the session card says **serving :port** and the ⋯ button shows a dot. In the session, **⋯ → Preview :port on this phone** shares that port on your tailnet with Tailscale Serve (`https://<mac>.<tailnet>.ts.net:<port>`, tailnet only, never Funnel); **Open :port in Safari** then opens it. The share is removed when the server stops or you tap **Stop sharing**. Only ports owned by a process inside a tmux session can be shared. Some dev servers refuse unknown host names (Vite: `server.allowedHosts`); ask the agent to allow the `.ts.net` name. Set `PALM_AGENTS_TAILSCALE` to the CLI path if it is not in `/Applications/Tailscale.app`, or to `off` to disable previews.
 
+### Desktop tab (the Mac's whole screen)
+
+1. On the Mac: System Settings → General → Sharing → turn on **Screen Sharing** (or Remote Management). Leave "Anyone may request permission" off. Under ⓘ you can allow only your own user. Port 5900 does not need to be reachable from the network: the service connects to it on `127.0.0.1`, and Tailscale only exposes the service.
+2. On the phone: Settings → **Desktop tab** on.
+3. Open the Desktop tab and sign in with your Mac account name and password (or the VNC password, if you set one under ⓘ → Computer Settings).
+
+`PALM_AGENTS_VNC_PORT` / `PALM_AGENTS_VNC_HOST` point the relay elsewhere (default `5900` / `127.0.0.1`).
+
 ## 7. Configuration reference
 
 | Variable | Default | Meaning |
@@ -126,6 +134,7 @@ Agents are only visible to Palm Agents while they run on the tmux server, so sta
 | `PALM_AGENTS_MAC_WINDOWS` | on | `0` = `open_session` does not open a Terminal window on the Mac |
 | `PALM_AGENTS_AGENT_IDLE_SEC` | `30` | an agent that stops using the browser lets go after this |
 | `PALM_AGENTS_OWNER_IDLE_SEC` | `60` | browsing on your own without input this long lets an agent take the browser back |
+| `PALM_AGENTS_VNC_PORT` / `VNC_HOST` | `5900` / `127.0.0.1` | the Mac's VNC server for the Desktop tab |
 | `PALM_AGENTS_SESSION_TTL_DAYS` | `30` | phone session lifetime |
 | `PALM_AGENTS_INSECURE_COOKIES` | unset | `1` only for plain-http local development |
 

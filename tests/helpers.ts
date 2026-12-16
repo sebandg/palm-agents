@@ -57,6 +57,7 @@ export async function bootTestEnv(opts: { browser?: boolean; env?: Record<string
   const log = createLogger(cfg.logDir, { stdout: process.env.PA_TEST_VERBOSE === "1" });
   const app = createApp(cfg, log);
   const server = await new Promise<ServerType>((resolve) => { const s = serve({ fetch: app.hono.fetch, hostname: "127.0.0.1", port }, () => resolve(s)); });
+  (server as import("node:http").Server).on("upgrade", (req, socket, head) => app.handleUpgrade(req, socket, head));
   const base = `http://127.0.0.1:${port}`;
   if (opts.browser !== false) await app.start();
   else app.agents.issueToken(path.join(dataDir, "agent-bridge-token"));

@@ -5,6 +5,7 @@ import { TerminalView } from "./views/Terminal.tsx";
 import { PairView } from "./views/Pair.tsx";
 import { BrowserView } from "./views/Browser.tsx";
 import { SystemView } from "./views/System.tsx";
+import { DesktopView } from "./views/Desktop.tsx";
 
 declare const __BUILD__: string;
 /** The phone keeps app files cached; when the Mac has a newer build, drop the caches and reload once. */
@@ -107,9 +108,10 @@ function App() {
         {!(view.value !== "browser" && ny) && waitingSession && <div class="banner"><span>{waitingSession} is waiting for you</span><button onClick={() => toSession(waitingSession)}>Open</button></div>}
         {view.value === "terminal" && <TerminalView />}
         {view.value === "browser" && <BrowserView />}
+        {view.value === "desktop" && <DesktopView />}
       </main>
       <nav class="tabs">
-        {(["terminal", "browser"] as const).map((v) => (
+        {(["terminal", "browser", "desktop"] as const).map((v) => (
           <button key={v} class={view.value === v ? "active" : ""} onClick={() => (view.value = v)}>{v[0]!.toUpperCase() + v.slice(1)}{(v === "browser" && ny) || (v === "terminal" && termAttention.value.length) ? " ●" : ""}</button>
         ))}
       </nav>

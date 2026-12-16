@@ -30,6 +30,9 @@ export interface Config {
   macWindows: boolean;
   /** Tailscale CLI for dev-server previews; null = previews off (PALM_AGENTS_TAILSCALE=off). */
   tailscaleBin: string | null;
+  /** The Mac's VNC server (Screen Sharing) that the Desktop tab relays to. */
+  vncHost: string;
+  vncPort: number;
   secureCookies: boolean;
   headlessBrowser: boolean;
   browserChannel: string | undefined;
@@ -66,6 +69,8 @@ export function loadConfig(env = process.env): Config {
     sessionCommand: env.PALM_AGENTS_SESSION_COMMAND || "claude --continue || claude",
     macWindows: env.PALM_AGENTS_MAC_WINDOWS !== "0",
     tailscaleBin: env.PALM_AGENTS_TAILSCALE === "off" ? null : findTailscale(env.PALM_AGENTS_TAILSCALE || undefined),
+    vncHost: env.PALM_AGENTS_VNC_HOST || "127.0.0.1",
+    vncPort: Number(env.PALM_AGENTS_VNC_PORT ?? 5900),
     secureCookies: env.PALM_AGENTS_INSECURE_COOKIES !== "1",
     headlessBrowser: env.PALM_AGENTS_HEADLESS === "1",
     // Installed Google Chrome when there is one (sites trust it more than the bundled Chromium,

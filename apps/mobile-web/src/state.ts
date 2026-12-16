@@ -10,7 +10,7 @@ export const lastContact = signal<string | null>(null);
 export const ownership = signal<OwnershipRecord | null>(null);
 export const health = signal<HealthReport | null>(null);
 export const vapidPublicKey = signal<string | null>(null);
-export const view = signal<"terminal" | "browser">("terminal");
+export const view = signal<"terminal" | "browser" | "desktop">("terminal");
 /** Settings sheet (the gear). /system opens it directly (recovery bookmark). */
 export const settingsOpen = signal(location.pathname === "/system");
 /** Terminal sessions that currently look like they are waiting for the owner (names). */

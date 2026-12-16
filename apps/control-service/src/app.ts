@@ -19,6 +19,9 @@ import { TerminalError, TerminalManager } from "./terminal.ts";
 import { PresenceService } from "./presence.ts";
 import { PreviewError, PreviewManager } from "./previews.ts";
 import { pruneUploads, saveImage } from "./uploads.ts";
+import { DesktopRelay } from "./desktop.ts";
+import type { IncomingMessage } from "node:http";
+import type { Duplex } from "node:stream";
 import type { Logger } from "./log.ts";
 import type { SessionRow } from "./store.ts";
 
@@ -33,6 +36,9 @@ export interface App {
   terminal: TerminalManager;
   previews: PreviewManager;
   presence: PresenceService;
+  desktop: DesktopRelay;
+  /** For the HTTP server's "upgrade" event (the Desktop tab's WebSocket). */
+  handleUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer): void;
   health(): HealthReport;
   start(): Promise<void>;
   stop(): Promise<void>;
@@ -116,6 +122,24 @@ export function createApp(cfg: Config, log: Logger): App {
     log,
   });
   const uploadsDir = path.join(cfg.dataDir, "uploads");
+
+  // Desktop tab: VNC to the Mac's own Screen Sharing, relayed over a WebSocket. Off by default.
+  const DESKTOP_KEY = "desktop_enabled";
+  const desktopOn = () => store.getKv(DESKTOP_KEY) === "1";
+  const desktop = new DesktopRelay({
+    vncHost: cfg.vncHost,
+    vncPort: cfg.vncPort,
+    enabled: desktopOn,
+    authorize: (req) => {
+      // The same checks as a mutation: our Host, an allowed Origin, a paired session.
+      if (!auth.hostAllowed(req.headers.host)) return { ok: false, status: 421, reason: "Host not allowed" };
+      if (!auth.originAllowed(req.headers.origin)) return { ok: false, status: 403, reason: "Origin not allowed" };
+      const s = auth.sessionFromCookieHeader(req.headers.cookie);
+      return s ? { ok: true, sessionId: s.id, label: s.label } : { ok: false, status: 401, reason: "Not paired" };
+    },
+    sessionValid: (id) => store.listSessions().some((s) => s.id === id),
+    log,
+  });
 
   // Live view: the worker screencasts only while at least one phone has the Browser tab open.
   type LiveMsg = { event: "frame"; meta: FrameMeta; jpegBase64: string } | { event: "castTick"; generation: number; tabId: string };
@@ -321,7 +345,17 @@ export function createApp(cfg: Config, log: Logger): App {
     return c.json({ health: browser.health });
   });
 
-  // ---- push ----------------------------------------------------------------
+  // ---- desktop (VNC) ---------------------------------------------------------
+  api.get("/desktop", async (c) => c.json({ enabled: desktopOn(), vncListening: await desktop.probe(), connections: desktop.connections }));
+  api.post("/desktop", async (c) => {
+    const body = z.object({ enabled: z.boolean() }).safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: "bad request" }, 400);
+    store.setKv(DESKTOP_KEY, body.data.enabled ? "1" : "0");
+    log("info", `desktop tab turned ${body.data.enabled ? "on" : "off"} by ${c.get("session").label}`);
+    if (!body.data.enabled) desktop.recheck();
+    return c.json({ enabled: body.data.enabled });
+  });
+
   // ---- terminal sessions (tmux) ---------------------------------------------
   const termError = (err: unknown, c: { json: (b: unknown, s: 400 | 404 | 409 | 500 | 503) => Response }) => {
     const e = err as TerminalError;
@@ -465,6 +499,10 @@ export function createApp(cfg: Config, log: Logger): App {
     terminal,
     previews,
     presence,
+    desktop,
+    handleUpgrade(req, socket, head) {
+      if (!desktop.handleUpgrade(req, socket, head)) socket.destroy();
+    },
     health,
     async start() {
       agents.issueToken(path.join(cfg.dataDir, "agent-bridge-token"));
@@ -476,6 +514,7 @@ export function createApp(cfg: Config, log: Logger): App {
     },
     async stop() {
       agents.stop();
+      desktop.stop();
       terminal.stopWatching();
       previews.stop();
       await browser.stop();
