@@ -17,6 +17,11 @@ interface Info { enabled: boolean; vncListening: boolean }
 const K = { Escape: 0xff1b, Tab: 0xff09, Enter: 0xff0d, Backspace: 0xff08, Left: 0xff51, Up: 0xff52, Right: 0xff53, Down: 0xff54 } as const;
 type KeyName = keyof typeof K;
 const KEY_ROW: Array<[string, KeyName]> = [["Esc", "Escape"], ["Tab", "Tab"], ["⏎", "Enter"], ["⌫", "Backspace"], ["←", "Left"], ["↑", "Up"], ["↓", "Down"], ["→", "Right"]];
+// Modifier buttons. Each holds for the next key or character, then lets go. Apple's Screen Sharing
+// reads Command from Meta; Super is pressed too, for servers that use that instead.
+const MODS = { cmd: [0xffe7, 0xffeb], opt: [0xffe9], ctrl: [0xffe3] } as const;
+type Mod = keyof typeof MODS;
+const MOD_ROW: Array<[string, Mod]> = [["⌘", "cmd"], ["⌥", "opt"], ["⌃", "ctrl"]];
 /** Zoom steps, as multiples of "the whole screen fits". */
 const ZOOMS = [1, 1.5, 2, 3];
 /** The last sign-in that worked, for reconnecting. Module memory: gone when the app reloads. */
@@ -39,6 +44,9 @@ export function DesktopView() {
   const [attempt, setAttempt] = useState(0);
   const [user, setUser] = useState(remembered?.username ?? "");
   const [pass, setPass] = useState("");
+  const [mods, setMods] = useState<Mod[]>([]);
+  const modsRef = useRef(mods);
+  modsRef.current = mods;
   const signInTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tried = useRef<{ username?: string; password: string } | null>(null); // sent on this connection
   const statusRef = useRef(status);
@@ -135,7 +143,18 @@ export function DesktopView() {
     }));
   };
 
-  const key = (name: KeyName) => { rfb.current?.sendKey(K[name], null); };
+  /** One key press, with any latched modifiers held around it; the modifiers then let go. */
+  const press = (keysym: number) => {
+    const r = rfb.current;
+    if (!r) return;
+    const held = modsRef.current.flatMap((m) => MODS[m]);
+    for (const m of held) r.sendKey(m, null, true);
+    r.sendKey(keysym, null);
+    for (const m of held.slice().reverse()) r.sendKey(m, null, false);
+    if (held.length) { modsRef.current = []; setMods([]); }
+  };
+  const key = (name: KeyName) => press(K[name]);
+  const toggleMod = (m: Mod) => setMods((cur) => (cur.includes(m) ? cur.filter((x) => x !== m) : [...cur, m]));
   const signIn = (e: Event) => {
     e.preventDefault();
     if (rfb.current) send(rfb.current, status.kind === "credentials" && status.username ? { username: user, password: pass } : { password: pass });
@@ -144,11 +163,9 @@ export function DesktopView() {
   // Typing: a hidden text box holds the iOS keyboard; each character goes to the Mac as a key.
   const onBeforeInput = (e: InputEvent) => {
     e.preventDefault();
-    const r = rfb.current;
-    if (!r) return;
-    if (e.inputType === "deleteContentBackward") r.sendKey(K.Backspace, null);
-    else if (e.inputType === "insertLineBreak" || e.inputType === "insertParagraph") r.sendKey(K.Enter, null);
-    else if (e.data) for (const ch of e.data) r.sendKey(charKeysym(ch), null);
+    if (e.inputType === "deleteContentBackward") key("Backspace");
+    else if (e.inputType === "insertLineBreak" || e.inputType === "insertParagraph") key("Enter");
+    else if (e.data) for (const ch of e.data) press(charKeysym(ch));
   };
   const onKeyDown = (e: KeyboardEvent) => {
     const map: Record<string, KeyName> = { Enter: "Enter", Backspace: "Backspace", Escape: "Escape", Tab: "Tab", ArrowLeft: "Left", ArrowRight: "Right", ArrowUp: "Up", ArrowDown: "Down" };
@@ -184,7 +201,7 @@ export function DesktopView() {
         {control && <button class="secondary" onClick={() => kbd.current?.focus()}>Keyboard</button>}
         <span class="muted ellipsis" style="flex:1">{status.kind === "connected" ? status.name || "Connected" : status.kind === "connecting" ? "Connecting…" : status.kind === "credentials" ? "Sign in" : status.reason}</span>
       </div>
-      {control && <div class="desktop-keys">{KEY_ROW.map(([label, k]) => <button key={k} type="button" class="secondary" onClick={() => key(k)}>{label}</button>)}</div>}
+      {control && <div class="desktop-keys">{MOD_ROW.map(([label, m]) => <button key={m} type="button" class={mods.includes(m) ? "" : "secondary"} aria-pressed={mods.includes(m)} title="Holds for the next key or letter" onMouseDown={(e) => e.preventDefault()} onClick={() => toggleMod(m)}>{label}</button>)}{KEY_ROW.map(([label, k]) => <button key={k} type="button" class="secondary" onClick={() => key(k)}>{label}</button>)}</div>}
       <input ref={kbd} class="offscreen" aria-label="Type on the Mac" autoCapitalize="off" autoCorrect="off" autoComplete="off" spellcheck={false} onBeforeInput={(e) => onBeforeInput(e as InputEvent)} onKeyDown={(e) => onKeyDown(e as KeyboardEvent)} />
       <div class="desktop-frame">
         {/* In View only, touches pass through the picture to this box, which scrolls like any page. */}

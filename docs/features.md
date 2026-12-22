@@ -62,7 +62,7 @@ One Chrome on the Mac, with its own profile, that agents drive and the phone wat
 - The **Desktop** tab shows the Mac's screen live over VNC (noVNC in the app), for watching what an agent does with computer use, or for clicking a macOS prompt yourself. It works the same whatever runs in the sessions (Claude, Codex, no agent at all).
 - **Off by default.** Turn it on in Settings; turning it off ends open connections. The Mac needs Screen Sharing on (System Settings → General → Sharing).
 - You sign in to macOS's Screen Sharing on the phone: the Mac account name and password, or the VNC password if one is set in Screen Sharing's settings. It goes to macOS through the relay and is never logged. The app keeps the last sign-in that worked in memory (never in the phone's storage), so it reconnects on its own after the phone was in the background or you switched tabs; after the app reloads you sign in again. iOS AutoFill can fill it.
-- **View only** until you switch on **Control**. Then a tap clicks, a long press right-clicks, two fingers scroll, and **Keyboard** brings up the iPhone keyboard, with a row for Esc, Tab, Enter, Backspace and the arrows. **−** / **+** zoom in steps (Fit, 1.5×, 2×, 3×) around the middle of the view; in View only you drag to move around.
+- **View only** until you switch on **Control**. Then a tap clicks, a long press right-clicks, two fingers scroll, and **Keyboard** brings up the iPhone keyboard, with a row for ⌘ (Command), ⌥ (Option), ⌃ (Control), Esc, Tab, Enter, Backspace and the arrows. A modifier holds for the next key or letter (⌘ then `c` is Cmd-C) and then lets go; tap it again to cancel. **−** / **+** zoom in steps (Fit, 1.5×, 2×, 3×) around the middle of the view; in View only you drag to move around.
 - The service only relays the connection to `127.0.0.1:5900`. It checks the paired session, Origin and Host first, and drops the connection when the session is revoked.
 
 ## Access
@@ -78,5 +78,5 @@ One Chrome on the Mac, with its own profile, that agents drive and the phone wat
 - **The live view may freeze** while the Chrome window is covered or minimised.
 - **Machine-local settings.** The PALM AGENTS profile name and teal theme, the Chrome channel, and `PALM_AGENTS_NATIVE_VIEWPORT=1` (pages keep the real window size instead of 1024×768) live in the profile and `~/.palm-agents/env`, not in the repo. A fresh install has none of them.
 - **Sessions started before 16 Nov 2026's change** keep opening links in the default browser until they are restarted.
-- **Desktop:** tested against a fake VNC server and the Mac's VNC handshake (macOS offers Apple's own sign-in, type 30), not yet on the iPhone. The Command and Option keys and Cmd-shortcuts cannot be typed yet; use the Mac's menus.
+- **Desktop:** tested against a fake VNC server and the Mac's VNC handshake (macOS offers Apple's own sign-in, type 30), not yet on the iPhone. Modifiers latch for one key only, so a held Cmd (Cmd-Tab through several apps) is not possible.
 - **The DevTools port** lets any process running as you on the Mac drive the shared browser. See [security.md](security.md).
